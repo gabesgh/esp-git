@@ -134,7 +134,8 @@ function load(){
     $('auto').checked=!!s.autoUpdate
     if(s.available){$('avail').style.display='flex';$('availv').textContent='v'+s.available}
     else $('avail').style.display='none'
-    if(s.ssid && $('ssid').options.length<2) $('ssid').innerHTML='<option>'+s.ssid+'</option>' 
+    if(s.ssid && $('ssid').options.length<2){const o=document.createElement('option')
+      o.textContent=s.ssid;$('ssid').replaceChildren(o)}
     $('bv').textContent=Math.round((s.brightness-25)/230*100)+'%'
   }).catch(()=>{})
 }
