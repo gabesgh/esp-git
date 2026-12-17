@@ -11,6 +11,7 @@
 #include <qrcode.h>
 #include <WebServer.h>
 #include <ESPmDNS.h>
+#include <esp_ota_ops.h>
 
 #include "settings_page.h"
 #include "ota_roots.h"
@@ -1760,7 +1761,28 @@ static void checkResetButton() {
     }
 }
 
+// The core marks a fresh update good as soon as it starts, before setup() has
+// run a line, so an image that crashes during startup boot-loops for good and
+// needs the cable. Taking that over: the bootloader keeps the previous image
+// until this one has run for half a minute, and boots back into it if this one
+// resets first.
+extern "C" bool verifyRollbackLater() { return true; }
+
+static void markImageGood() {
+    static bool done = false;
+    if (done || millis() < 30000) return;
+    done = true;
+
+    esp_ota_img_states_t st;
+    const esp_partition_t *running = esp_ota_get_running_partition();
+    if (esp_ota_get_state_partition(running, &st) == ESP_OK && st == ESP_OTA_IMG_PENDING_VERIFY) {
+        esp_ota_mark_app_valid_cancel_rollback();
+        Serial.println("[ota] new image ran 30s, keeping it");
+    }
+}
+
 void loop() {
+    markImageGood();
     serialCmds();
     checkResetButton();
     if (uiUp) ui.handleClient(); else startUI();
