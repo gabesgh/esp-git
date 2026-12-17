@@ -168,6 +168,14 @@ Open it from anything on your network. Celebration (with a preview button that
 plays it on the screen), brightness, which screen is showing, wifi, server url
 and token. The display carries on working while you do.
 
+The page asks once for the board's **settings key**. Swipe to the last screen,
+the one listing the controls: the key is in the top right, next to the address.
+Your browser remembers it after that. Without it nothing on the network can read
+or change the board's settings or make it install an update, including a web
+page you happen to have open. The key is made on the board the first time it
+runs this version and stays the same after that, even if you redo the wifi
+setup.
+
 Updates are **off by default**. The board checks hourly and tells you on that
 page when a newer version exists, but it will not install anything until you
 press the button or tick the box. Nobody should be able to change what your

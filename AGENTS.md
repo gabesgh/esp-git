@@ -271,7 +271,9 @@ a network.
 
 **The settings page** runs the rest of the time on the board's own address,
 `http://esp-git.local` or its IP. Effect, brightness, current screen, wifi,
-server, updates. `GET /api/state` returns the lot as JSON.
+server, updates. `GET /api/state` returns the lot as JSON. Every `/api` route
+there needs the `x-esp-git-key` header, the key shown top right on the controls
+screen; without it the board answers 401.
 
 They are deliberately not the same thing. An earlier attempt raised the setup AP
 on demand as a "configure mode" so settings were reachable without wifi. It hung:

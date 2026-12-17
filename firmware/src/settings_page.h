@@ -108,8 +108,21 @@ const $=i=>document.getElementById(i)
 const show=(c,t)=>{const m=$('m');m.className='msg '+c;m.textContent=t;
   if(c=='ok')setTimeout(()=>m.className='msg',2500)}
 
+// the board answers 401 until it gets the key from its controls screen. kept in
+// this browser so it is asked for once, not on every visit.
+let key=localStorage.getItem('espgitkey')||'', asking=false
+function askKey(){
+  if(asking)return; asking=true
+  const k=prompt('Settings key. Swipe the board to its last screen, the key is top right.')
+  asking=false
+  if(k){key=k.trim().toLowerCase();localStorage.setItem('espgitkey',key);load()}
+  else {key='';localStorage.removeItem('espgitkey');show('bad','the key from the board is needed to change anything')}
+}
+function api(p,o){o=o||{};o.headers=Object.assign({},o.headers,{'x-esp-git-key':key})
+  return fetch(p,o).then(r=>{if(r.status==401){askKey();throw new Error('key')}return r})}
+
 function load(){
-  fetch('/api/state').then(r=>r.json()).then(s=>{
+  api('/api/state').then(r=>r.json()).then(s=>{
     $('ver').textContent='v'+s.version
     $('ip').textContent=s.ip
     $('rssi').textContent=s.rssi+' dBm'
@@ -125,38 +138,38 @@ function load(){
     $('bv').textContent=Math.round((s.brightness-25)/230*100)+'%'
   }).catch(()=>{})
 }
-load(); setInterval(load,10000)
+load(); setInterval(()=>{if(key)load()},10000)
 
 $('br').oninput=()=>{$('bv').textContent=Math.round(($('br').value-25)/230*100)+'%'}
 
 $('try').onclick=()=>{
   const b=$('try'); b.disabled=true
-  fetch('/api/preview',{method:'POST',headers:{'content-type':'application/json'},
+  api('/api/preview',{method:'POST',headers:{'content-type':'application/json'},
     body:JSON.stringify({effect:+$('fx').value})})
   .finally(()=>setTimeout(()=>b.disabled=false,2600))
 }
 
 $('save').onclick=()=>{
-  fetch('/api/settings',{method:'POST',headers:{'content-type':'application/json'},
+  api('/api/settings',{method:'POST',headers:{'content-type':'application/json'},
     body:JSON.stringify({effect:+$('fx').value,brightness:+$('br').value,view:+$('vw').value,rotation:+$('rot').value})})
   .then(r=>r.json()).then(()=>show('ok','saved')).catch(()=>show('bad','could not reach the board'))
 }
 
 $('auto').onchange=()=>{
-  fetch('/api/settings',{method:'POST',headers:{'content-type':'application/json'},
+  api('/api/settings',{method:'POST',headers:{'content-type':'application/json'},
     body:JSON.stringify({autoUpdate:$('auto').checked})})
   .then(()=>show('ok',$('auto').checked?'will install updates on its own':'will only tell you'))
 }
 
 $('doUpd').onclick=()=>{
   $('doUpd').disabled=true; show('ok','checking...')
-  fetch('/api/update',{method:'POST'})
+  api('/api/update',{method:'POST'})
   .finally(()=>setTimeout(()=>{$('doUpd').disabled=false;load()},4000))
 }
 
 $('doScan').onclick=()=>{
   $('doScan').disabled=true; $('doScan').textContent='scanning...'
-  fetch('/api/scan').then(r=>r.json()).then(n=>{
+  api('/api/scan').then(r=>r.json()).then(n=>{
     const s=$('ssid'); s.innerHTML=''
     n.sort((a,b)=>b.r-a.r).forEach(x=>{const o=document.createElement('option')
       o.value=x.s;o.textContent=x.s+'  ('+x.r+'dBm)';s.appendChild(o)})
@@ -166,7 +179,7 @@ $('doScan').onclick=()=>{
 $('saveWifi').onclick=()=>{
   if(!$('ssid').value){show('bad','scan and pick a network first');return}
   $('saveWifi').disabled=true
-  fetch('/api/settings',{method:'POST',headers:{'content-type':'application/json'},
+  api('/api/settings',{method:'POST',headers:{'content-type':'application/json'},
     body:JSON.stringify({ssid:$('ssid').value,pass:$('wpass').value,restart:true})})
   .then(()=>show('ok','saved, restarting')).catch(()=>show('ok','saved, restarting'))
 }
@@ -175,7 +188,7 @@ $('saveSrv').onclick=()=>{
   const h=$('host').value.trim(), t=$('token').value.trim()
   if(!h&&!t){show('bad','nothing to change');return}
   $('saveSrv').disabled=true
-  fetch('/api/settings',{method:'POST',headers:{'content-type':'application/json'},
+  api('/api/settings',{method:'POST',headers:{'content-type':'application/json'},
     body:JSON.stringify({host:h,token:t,restart:true})})
   .then(r=>r.json()).then(r=>show(r.ok?'ok':'bad',r.ok?'saved, restarting':'that did not work'))
   .catch(()=>show('ok','saved, restarting'))

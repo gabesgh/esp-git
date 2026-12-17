@@ -19,6 +19,11 @@ bool hasStoredWifi();
 // can join by hand if they would rather not scan.
 const char *setupPassword();
 
+// Key for the settings page on the home network. Random, made once and kept in
+// its own NVS namespace, so forgetting wifi does not change it. Drawn on the
+// controls screen: reading it needs a look at the board itself.
+const char *settingsKey();
+
 // Server URL and device token, from NVS if the portal has set them, otherwise
 // whatever was compiled in. A handed-out build has neither, which is the point:
 // the same image has to work for someone pointing at their own deployment.

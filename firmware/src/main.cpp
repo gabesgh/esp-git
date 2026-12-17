@@ -583,6 +583,11 @@ static void drawControls() {
     tft.setTextColor(levelColor(4), BG);
     tft.drawString(WiFi.isConnected() ? WiFi.localIP().toString() : String("not connected"),
                    18, 4, 2);
+    if (WiFi.isConnected()) {
+        tft.setTextDatum(TR_DATUM);
+        tft.setTextColor(FG, BG);
+        tft.drawString(String("key ") + settingsKey(), W - 18, 4, 2);
+    }
 
     struct Row { const char *what; const char *does; };
     const Row rows[] = {
@@ -1485,6 +1490,30 @@ static WebServer ui(80);
 static bool uiUp = false;
 
 
+// Everything under /api needs the key from the controls screen. Without it any
+// device on the network could point the board at its own server and then ask it
+// to install whatever that server offers. It travels in a custom header rather
+// than a cookie or a form field, so a page on some other site cannot send it
+// through the owner's browser without a CORS preflight this server never
+// answers, and a DNS rebinding page cannot know it.
+static bool uiAuthorised() {
+    String got = ui.header("x-esp-git-key");
+    got.trim();
+    got.toLowerCase();
+    const char *want = settingsKey();
+    size_t n = strlen(want);
+
+    uint8_t diff = got.length() != n;
+    for (size_t i = 0; i < n; i++)
+        diff |= (uint8_t)(i < got.length() ? got[i] : 0) ^ (uint8_t)want[i];
+
+    if (!diff) return true;
+
+    delay(250);   // slows guessing to a crawl, costs a real user nothing
+    ui.send(401, "application/json", "{\"error\":\"key\"}");
+    return false;
+}
+
 static void uiState() {
     JsonDocument d;
     d["version"]    = FW_VERSION;
@@ -1566,12 +1595,21 @@ static void startUI() {
     // dhcp will hand it a different one eventually
     if (MDNS.begin("esp-git")) MDNS.addService("http", "tcp", 80);
 
+    settingsKey();   // make it now, while the radio is up to seed esp_random
+
+    static const char *hdrs[] = { "x-esp-git-key" };
+    ui.collectHeaders(hdrs, 1);
+
     ui.on("/", []() { ui.send_P(200, "text/html", SETTINGS_PAGE); });
-    ui.on("/api/state", uiState);
-    ui.on("/api/settings", HTTP_POST, uiSettings);
-    ui.on("/api/preview", HTTP_POST, uiPreview);
-    ui.on("/api/scan", []() { String j; scanNetworks(j); ui.send(200, "application/json", j); });
+    ui.on("/api/state", []() { if (uiAuthorised()) uiState(); });
+    ui.on("/api/settings", HTTP_POST, []() { if (uiAuthorised()) uiSettings(); });
+    ui.on("/api/preview", HTTP_POST, []() { if (uiAuthorised()) uiPreview(); });
+    ui.on("/api/scan", []() {
+        if (!uiAuthorised()) return;
+        String j; scanNetworks(j); ui.send(200, "application/json", j);
+    });
     ui.on("/api/update", HTTP_POST, []() {
+        if (!uiAuthorised()) return;
         ui.send(200, "application/json", "{\"ok\":true}");
         otaForced = true;
         otaCheck(true);

@@ -67,6 +67,26 @@ const char *setupPassword() {
     return pw;
 }
 
+const char *settingsKey() {
+    static char key[11] = "";
+    if (key[0]) return key;
+
+    store.begin("sec", false);
+    String k = store.getString("uikey", "");
+    if (k.length() != 10) {
+        static const char AB[] = "abcdefghjkmnpqrstuvwxyz23456789";
+        char g[11];
+        for (int i = 0; i < 10; i++) g[i] = AB[esp_random() % (sizeof(AB) - 1)];
+        g[10] = 0;
+        store.putString("uikey", g);
+        k = g;
+    }
+    store.end();
+
+    strlcpy(key, k.c_str(), sizeof(key));
+    return key;
+}
+
 bool hasStoredWifi() {
     store.begin("wifi", true);
     bool has = store.isKey("ssid");
