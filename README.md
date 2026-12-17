@@ -181,6 +181,11 @@ page when a newer version exists, but it will not install anything until you
 press the button or tick the box. Nobody should be able to change what your
 board runs without you asking for it.
 
+Updates only come over https, and the server's certificate has to chain to
+Let's Encrypt or Google Trust Services, which is what Vercel uses. Over plain
+http, or behind any other certificate authority, the board refuses to install.
+Add your CA's root to `firmware/src/ota_roots.h` if you host somewhere else.
+
 Holding **BOOT** for three seconds forgets the wifi and returns to first run
 setup. That is the escape hatch for when the board cannot reach your network and
 the settings page is therefore out of reach too.

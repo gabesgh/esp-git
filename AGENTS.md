@@ -344,7 +344,9 @@ several commands run in order on successive polls rather than all at once.
 
 The device pulls. It asks `/api/firmware?meta=1` for a version string on boot and
 every `OTA_INTERVAL_MS`, and only downloads the image when that string differs
-from the `FW_VERSION` it was built with. Nothing has to reach the device, so this
+from the `FW_VERSION` it was built with. Both requests are https only and check
+the server certificate against the roots in `firmware/src/ota_roots.h` (Let's
+Encrypt and Google Trust Services).  Nothing has to reach the device, so this
 works from any network with no port forwarding and no static address.
 
 ```bash

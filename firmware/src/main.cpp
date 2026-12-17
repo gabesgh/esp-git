@@ -13,6 +13,7 @@
 #include <ESPmDNS.h>
 
 #include "settings_page.h"
+#include "ota_roots.h"
 
 #ifdef CONFIG_DIST
 #include "config.dist.h"
@@ -150,16 +151,20 @@ static void celebrate(const char *why) {
 
 /* ---------------------------------------------------------------- net */
 
-static bool httpGet(const char *path, String &out) {
+// `verified` checks the server certificate against OTA_ROOTS and refuses plain
+// http. Only the update path asks for it.
+static bool httpGet(const char *path, String &out, bool verified = false) {
     String url = String(cfgHost()) + path;
     HTTPClient http;
     bool ok = false;
 
     if (url.startsWith("https")) {
         WiFiClientSecure *tls = new WiFiClientSecure;
-        // no cert pinning. the payload is public data and the device token only
-        // reads counters, so a pinned CA that expires is the bigger risk here.
-        tls->setInsecure();
+        // no cert pinning for ordinary reads. the payload is public data and the
+        // device token only reads counters, so a pinned CA that expires is the
+        // bigger risk here.
+        if (verified) tls->setCACert(OTA_ROOTS);
+        else          tls->setInsecure();
         if (http.begin(*tls, url)) {
             http.addHeader("x-device-token", cfgToken());
             http.setTimeout(12000);
@@ -169,6 +174,9 @@ static bool httpGet(const char *path, String &out) {
             http.end();
         }
         delete tls;
+
+    } else if (verified) {
+        Serial.printf("[net] %s needs https, refusing\n", path);
 
     } else {
         WiFiClient plain;
@@ -1083,7 +1091,7 @@ static bool isNewer(const char *offered, const char *running) {
 
 static void otaCheck(bool verbose) {
     String body;
-    if (!httpGet("/api/firmware?meta=1", body)) {
+    if (!httpGet("/api/firmware?meta=1", body, true)) {
         if (verbose) Serial.println("[ota] no manifest");
         return;
     }
@@ -1148,16 +1156,17 @@ static void otaCheck(bool verbose) {
     // class gives no way to set a request header on this core version, and the
     // alternative was putting the token in the query string where it would end
     // up in every access log along the way.
+    //
+    // The image is only as trustworthy as the connection it came over: nothing
+    // signs it. So the certificate has to chain to OTA_ROOTS, and plain http is
+    // never used for this. httpGet() already refused the manifest over http, so
+    // the url is https by the time we are here.
     String url = String(cfgHost()) + "/api/firmware";
     WiFiClientSecure tls;
-    WiFiClient plain;
-    WiFiClient *client;   // WiFiClientSecure derives from this, so one pointer covers both
-
-    if (url.startsWith("https")) { tls.setInsecure(); client = &tls; }
-    else                          { client = &plain; }
+    tls.setCACert(OTA_ROOTS);
 
     HTTPClient http;
-    if (!http.begin(*client, url)) { Serial.println("[ota] begin failed"); return; }
+    if (!http.begin(tls, url)) { Serial.println("[ota] begin failed"); dirty = true; return; }
 
     http.addHeader("x-device-token", cfgToken());
     http.setTimeout(20000);
