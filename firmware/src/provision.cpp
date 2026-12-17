@@ -51,18 +51,18 @@ static void say(const char *a, const char *b) { if (onState) onState(a, b); }
 
 // Avoids characters that are painful to read off a screen and retype: no O/0,
 // no I/l/1. Eight characters is the WPA2 minimum.
+//
+// Random, and new every boot. It used to be worked out from the MAC, but the
+// setup network broadcasts that MAC (plus one) as its BSSID, so anyone in range
+// could compute the password and join while setup was open. Only the screen and
+// the QR on it carry it now. Called after WiFi.mode() so the radio is on and
+// esp_random() is drawing on real noise.
 const char *setupPassword() {
     static char pw[9] = "";
     if (pw[0]) return pw;
 
     static const char AB[] = "abcdefghjkmnpqrstuvwxyz23456789";
-    uint64_t mac = ESP.getEfuseMac();
-
-    for (int i = 0; i < 8; i++) {
-        pw[i] = AB[mac % (sizeof(AB) - 1)];
-        mac /= (sizeof(AB) - 1);
-        if (!mac) mac = ESP.getEfuseMac() >> (i + 3);   // keep it varying
-    }
+    for (int i = 0; i < 8; i++) pw[i] = AB[esp_random() % (sizeof(AB) - 1)];
     pw[8] = 0;
     return pw;
 }

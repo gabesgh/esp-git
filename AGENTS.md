@@ -173,7 +173,7 @@ that either refuses or half works, with nothing on screen explaining why:
 |---|---|---|
 | Chip type | `ESP32-D0WD` or another plain ESP32 | An `ESP32-S3`, `-C3` or `-C6` is a different architecture. These images will not run. Stop. |
 | Flash size | `4MB` | 8MB or 16MB works, but the partition table only claims 4MB so the rest is wasted. Fine to continue, say so. |
-| MAC | any | Just worth recording. The setup network password is derived from it. |
+| MAC | any | Just worth recording. |
 
 Report the chip, revision and flash size back to them in plain words before you
 write anything. A board that turns out to be the wrong one is a thirty second
@@ -212,7 +212,7 @@ join:
 
 - Point a phone camera at the QR on screen: it joins directly
 - Or join `esp-git-setup` by hand with the password printed on screen. It is
-  different on every board, derived from its MAC.
+  random, and new every time the board starts.
 
 The setup page opens on its own and walks two steps.
 

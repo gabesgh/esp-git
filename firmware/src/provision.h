@@ -14,9 +14,9 @@ void forgetWifi();
 
 bool hasStoredWifi();
 
-// The setup network's password. Derived from this board's MAC so it is stable
-// across reboots and different on every unit, and shown on screen so the owner
-// can join by hand if they would rather not scan.
+// The setup network's password. Random, new every boot, and shown on screen
+// (and in the QR) so the person at the board can join by hand if they would
+// rather not scan. Nobody else can work it out.
 const char *setupPassword();
 
 // Key for the settings page on the home network. Random, made once and kept in
