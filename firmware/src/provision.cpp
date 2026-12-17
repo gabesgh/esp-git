@@ -167,17 +167,21 @@ void saveWifi(const char *ssid, const char *pass) {
     store.end();
 }
 
+// SSIDs are up to 32 arbitrary bytes, control characters included, and anyone
+// nearby picks them. Escaping only quotes and backslashes by hand let one such
+// name turn the whole list into invalid JSON, so the page showed nothing to
+// pick. ArduinoJson escapes all of it.
 int scanNetworks(String &out) {
     int n = WiFi.scanNetworks();
-    out = "[";
+    JsonDocument d;
+    JsonArray a = d.to<JsonArray>();
     for (int i = 0; i < n && i < 24; i++) {
-        if (i) out += ",";
-        String ss = WiFi.SSID(i);
-        ss.replace("\\", "\\\\");
-        ss.replace("\"", "\\\"");
-        out += "{\"s\":\"" + ss + "\",\"r\":" + String(WiFi.RSSI(i)) + "}";
+        JsonObject o = a.add<JsonObject>();
+        o["s"] = WiFi.SSID(i);
+        o["r"] = WiFi.RSSI(i);
     }
-    out += "]";
+    out = "";
+    serializeJson(d, out);
     WiFi.scanDelete();
     return n;
 }
@@ -224,17 +228,9 @@ static PortalState pstate = P_FORM;
 static void handleRoot() { web.send_P(200, "text/html", PORTAL_PAGE); }
 
 static void handleScan() {
-    int n = WiFi.scanNetworks();
-    String out = "[";
-    for (int i = 0; i < n && i < 24; i++) {
-        if (i) out += ",";
-        String ss = WiFi.SSID(i);
-        ss.replace("\\", "\\\\");
-        ss.replace("\"", "\\\"");
-        out += "{\"s\":\"" + ss + "\",\"r\":" + String(WiFi.RSSI(i)) + "}";
-    }
-    web.send(200, "application/json", out + "]");
-    WiFi.scanDelete();
+    String out;
+    scanNetworks(out);
+    web.send(200, "application/json", out);
 }
 
 // Starts the join and returns straight away. The board stays in AP mode
