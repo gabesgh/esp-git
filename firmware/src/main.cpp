@@ -24,7 +24,7 @@
 #include "provision.h"
 
 // bumped by scripts/release.sh; the device compares this against the manifest
-#define FW_VERSION "1.0.2"
+#define FW_VERSION "1.0.3"
 
 TFT_eSPI tft;
 SPIClass touchBus(VSPI);

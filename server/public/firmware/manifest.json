@@ -1,8 +1,8 @@
 {
-  "version": "1.0.2",
+  "version": "1.0.3",
   "board": "cyd-esp32-4mb",
-  "size": 1136112,
-  "sha256": "65b8d07592c88ba268f81a138f06968e501f5119a8156ac1a56f4b07ec63d59f",
+  "size": 1145568,
+  "sha256": "3489164544c1228dd551cbadbe32007631d7984156924b801f5f6ec97d7ca666",
   "flash": [
     { "offset": "0x1000",  "file": "bootloader.bin" },
     { "offset": "0x8000",  "file": "partitions.bin" },
